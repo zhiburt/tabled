@@ -392,7 +392,7 @@ impl<T, B, L, R, H, V, const HSIZE: usize, const VSIZE: usize>
 impl From<ColoredConfig> for Theme {
     fn from(cfg: ColoredConfig) -> Self {
         let borders = *cfg.get_borders();
-        let colors = cfg.get_color_borders().clone().convert_into();
+        let colors = cfg_get_borders_colors(&cfg);
         let horizontals = cfg.get_horizontal_lines().into_iter().collect();
         let verticals = cfg.get_vertical_lines().into_iter().collect();
 
@@ -580,9 +580,78 @@ fn cfg_clear_borders(cfg: &mut ColoredConfig) {
 fn cfg_set_borders(cfg: &mut ColoredConfig, borders: Borders<char>, colors: Borders<Color>) {
     cfg.set_borders(borders);
 
-    if !colors.is_empty() {
-        cfg.set_borders_color(colors.convert_into());
+    if colors.is_empty() {
+        return;
     }
+
+    // when all borders share one color a single default color is enough
+    if let Some(color) = borders_get_same(&colors) {
+        cfg.set_border_color_default(color.clone().into());
+        return;
+    }
+
+    cfg.set_borders_color(colors.convert_into());
+}
+
+fn cfg_get_borders_colors(cfg: &ColoredConfig) -> Borders<Color> {
+    let colors = cfg.get_color_borders().clone().convert_into();
+
+    // the default color is used by every border which has no color of its own
+    match cfg.get_border_color_default() {
+        Some(color) => borders_fill_missing(colors, Color::from(color.clone())),
+        None => colors,
+    }
+}
+
+fn borders_get_same<T: PartialEq>(borders: &Borders<T>) -> Option<&T> {
+    let value = borders.top.as_ref()?;
+    let others = [
+        &borders.top_left,
+        &borders.top_right,
+        &borders.top_intersection,
+        &borders.bottom,
+        &borders.bottom_left,
+        &borders.bottom_right,
+        &borders.bottom_intersection,
+        &borders.horizontal,
+        &borders.vertical,
+        &borders.intersection,
+        &borders.left,
+        &borders.left_intersection,
+        &borders.right,
+        &borders.right_intersection,
+    ];
+
+    others
+        .iter()
+        .all(|other| other.as_ref() == Some(value))
+        .then_some(value)
+}
+
+fn borders_fill_missing<T: Clone>(mut borders: Borders<T>, value: T) -> Borders<T> {
+    for side in [
+        &mut borders.top,
+        &mut borders.top_left,
+        &mut borders.top_right,
+        &mut borders.top_intersection,
+        &mut borders.bottom,
+        &mut borders.bottom_left,
+        &mut borders.bottom_right,
+        &mut borders.bottom_intersection,
+        &mut borders.horizontal,
+        &mut borders.vertical,
+        &mut borders.intersection,
+        &mut borders.left,
+        &mut borders.left_intersection,
+        &mut borders.right,
+        &mut borders.right_intersection,
+    ] {
+        if side.is_none() {
+            *side = Some(value.clone());
+        }
+    }
+
+    borders
 }
 
 fn cfg_set_custom_lines(
