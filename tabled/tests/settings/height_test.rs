@@ -1,11 +1,15 @@
 #![cfg(feature = "std")]
 #![cfg(feature = "assert")]
 
+use std::iter::FromIterator;
+
 use tabled::{
     assert::test_table,
+    builder::Builder,
     settings::{
         object::{Columns, Segment},
-        Alignment, Format, Height, Modify, Style,
+        peaker::PriorityMax,
+        Alignment, Format, Height, Modify, Span, Style,
     },
 };
 
@@ -256,4 +260,48 @@ test_table!(
     "| |      | |"
     "| +------+ |"
     "+----------+"
+);
+
+test_table!(
+    table_height_limit_row_span,
+    Builder::from_iter([
+        ["a", "b", "c"],
+        ["l1\nl2\nl3\nl4", "x\ny", "q"],
+        ["", "22", "333"],
+        ["4", "5", "6"],
+    ])
+    .build()
+    .modify((1, 0), Span::row(2))
+    .with(Height::limit(9)),
+    "+----+----+-----+"
+    "+----+----+-----+"
+    "| l1 | x  | q   |"
+    "| l2 | y  |     |"
+    "+ l3 +----+-----+"
+    "| l4 | 22 | 333 |"
+    "+----+----+-----+"
+    "| 4  | 5  | 6   |"
+    "+----+----+-----+"
+);
+
+test_table!(
+    table_height_limit_row_span_priority_max,
+    Builder::from_iter([
+        ["a", "b", "c"],
+        ["l1\nl2\nl3\nl4", "x\ny", "q"],
+        ["", "22", "333"],
+        ["4", "5", "6"],
+    ])
+    .build()
+    .modify((1, 0), Span::row(2))
+    .with(Height::limit(9).priority(PriorityMax::left())),
+    "+----+----+-----+"
+    "| a  | b  | c   |"
+    "+----+----+-----+"
+    "| l1 | x  | q   |"
+    "+ l2 +----+-----+"
+    "| l3 | 22 | 333 |"
+    "+----+----+-----+"
+    "| 4  | 5  | 6   |"
+    "+----+----+-----+"
 );

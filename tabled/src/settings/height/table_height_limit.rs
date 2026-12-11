@@ -1,6 +1,6 @@
 use crate::{
     grid::{
-        config::{ColoredConfig, Entity},
+        config::{ColoredConfig, Entity, Position},
         dimension::CompleteDimension,
         records::{ExactRecords, IntoRecords, PeekableRecords, Records, RecordsMut},
         util::string::{count_lines, get_lines},
@@ -69,9 +69,21 @@ where
 
         decrease_list(&mut heights, total, height, self.priority);
 
-        for (row, &height) in heights.iter().enumerate() {
+        for row in 0..count_rows {
             for col in 0..count_cols {
-                let text = records.get_text((row, col).into());
+                let pos = Position::new(row, col);
+                let height = match cfg.get_row_span(pos) {
+                    Some(span) => {
+                        let height = heights[row..row + span].iter().sum::<usize>();
+                        let count_borders = (row + 1..row + span)
+                            .filter(|&i| cfg.has_horizontal(i, count_rows))
+                            .count();
+                        height + count_borders
+                    }
+                    None => heights[row],
+                };
+
+                let text = records.get_text(pos);
                 let count_lines = count_lines(text);
 
                 if count_lines <= height {
@@ -80,7 +92,7 @@ where
 
                 let text = limit_lines(text, height);
 
-                records.set((row, col).into(), text);
+                records.set(pos, text);
             }
         }
 
