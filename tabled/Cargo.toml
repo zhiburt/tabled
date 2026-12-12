@@ -361,8 +361,7 @@ required-features = ["derive"]
 [[example]]
 name = "no_std"
 path = "examples/no_std.rs"
-required-features = ["assert"]
-no-default-features = true
+required-features = []
 
 [[example]]
 name = "markdown_alignment"

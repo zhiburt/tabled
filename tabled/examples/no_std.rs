@@ -1,27 +1,48 @@
-use tabled::{assert::assert_table, settings::style::Style, tables::CompactTable};
+use tabled::{
+    grid::{dimension::ConstDimension, util::string::get_line_width},
+    settings::style::Style,
+    tables::CompactTable,
+};
 
 fn main() {
-    let data = [
-        ["Debian", "1.1.1.1", "true"],
-        ["Arch", "127.1.1.1", "true"],
-        ["Manjaro", "Arch", "true"],
-    ];
+    const HEADER: [&str; 2] = ["City", "Country"];
+    let cities = [["台北市", "Taiwan"], ["Bern", "Switzerland"]];
+    let rows = core::iter::once(&HEADER).chain(&cities);
 
-    let table = CompactTable::from(data).with(Style::modern());
+    // Measure a copy of the iterator, including one space of padding on each side.
+    let mut widths = [0; HEADER.len()];
+    for row in rows.clone() {
+        for (col, cell) in row.iter().enumerate() {
+            widths[col] = widths[col].max(get_line_width(cell) + 2);
+        }
+    }
+
+    // Render the original iterator. The dimensions don't set the column count.
+    let dimension = ConstDimension::new(widths.into(), 1.into());
+    let table = CompactTable::with_dimension(rows, dimension)
+        .columns(widths.len())
+        .with(Style::modern());
+
     let mut buf = [0; 1024 * 10];
     let mut w = Writer::new(&mut buf);
 
     table.fmt(&mut w).unwrap();
 
-    assert_table!(w.as_str(),
-        "┌─────────┬───────────┬──────┐"
-        "│ Debian  │ 1.1.1.1   │ true │"
-        "│─────────┼───────────┼──────│"
-        "│ Arch    │ 127.1.1.1 │ true │"
-        "│─────────┼───────────┼──────│"
-        "│ Manjaro │ Arch      │ true │"
-        "└─────────┴───────────┴──────┘"
+    assert_eq!(
+        w.as_str(),
+        concat!(
+            "┌────────┬─────────────┐\n",
+            "│ City   │ Country     │\n",
+            "│────────┼─────────────│\n",
+            "│ 台北市 │ Taiwan      │\n",
+            "│────────┼─────────────│\n",
+            "│ Bern   │ Switzerland │\n",
+            "└────────┴─────────────┘"
+        )
     );
+
+    #[cfg(feature = "std")]
+    println!("{}", w.as_str());
 }
 
 struct Writer<'a> {
