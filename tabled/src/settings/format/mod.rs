@@ -142,6 +142,131 @@ impl Format {
     pub fn config<F>(f: F) -> FormatConfig<F> {
         FormatConfig(f)
     }
+
+    /// This function creates a new [`FormatContent`] instance which
+    /// converts a cell content to `Upper Title Case`.
+    ///
+    /// It's a dynamic counterpart of the `#[tabled(rename_all = "Upper Title Case")]`
+    /// attribute, so the result is exactly the same for the same input.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use std::iter::FromIterator;
+    ///
+    /// use tabled::{
+    ///     builder::Builder,
+    ///     settings::{object::Rows, Format},
+    /// };
+    ///
+    /// let mut table = Builder::from_iter([
+    ///     ["name", "capital_city"],
+    ///     ["Afghanistan", "Kabul"],
+    /// ])
+    /// .build();
+    ///
+    /// table.modify(Rows::first(), Format::upper_title_case());
+    ///
+    /// assert_eq!(
+    ///     table.to_string(),
+    ///     "+-------------+--------------+\n\
+    ///      | Name        | Capital City |\n\
+    ///      +-------------+--------------+\n\
+    ///      | Afghanistan | Kabul        |\n\
+    ///      +-------------+--------------+"
+    /// );
+    /// ```
+    pub fn upper_title_case() -> FormatContent<fn(&str) -> String> {
+        FormatContent::new(to_upper_title_case)
+    }
+
+    /// This function creates a new [`FormatContent`] instance which
+    /// converts a cell content to `lower title case`.
+    ///
+    /// It's a dynamic counterpart of the `#[tabled(rename_all = "lower title case")]`
+    /// attribute, so the result is exactly the same for the same input.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use std::iter::FromIterator;
+    ///
+    /// use tabled::{
+    ///     builder::Builder,
+    ///     settings::{object::Rows, Format},
+    /// };
+    ///
+    /// let mut table = Builder::from_iter([
+    ///     ["name", "capital_city"],
+    ///     ["Afghanistan", "Kabul"],
+    /// ])
+    /// .build();
+    ///
+    /// table.modify(Rows::first(), Format::lower_title_case());
+    ///
+    /// assert_eq!(
+    ///     table.to_string(),
+    ///     "+-------------+--------------+\n\
+    ///      | name        | capital city |\n\
+    ///      +-------------+--------------+\n\
+    ///      | Afghanistan | Kabul        |\n\
+    ///      +-------------+--------------+"
+    /// );
+    /// ```
+    pub fn lower_title_case() -> FormatContent<fn(&str) -> String> {
+        FormatContent::new(to_lower_title_case)
+    }
+}
+
+fn to_upper_title_case(text: &str) -> String {
+    heck::ToTitleCase::to_title_case(text)
+}
+
+fn to_lower_title_case(text: &str) -> String {
+    heck::ToSnakeCase::to_snake_case(text).replace('_', " ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{to_lower_title_case, to_upper_title_case};
+
+    #[test]
+    fn upper_title_case_matches_derive() {
+        let cases = [
+            ("area_km2", "Area Km2"),
+            ("capital_city", "Capital City"),
+            ("XMLHttpRequest", "Xml Http Request"),
+            ("HTTPResponse", "Http Response"),
+            ("foo2bar", "Foo2bar"),
+            ("my_field_1", "My Field 1"),
+            ("someURL", "Some Url"),
+            ("ID", "Id"),
+            ("userID", "User Id"),
+        ];
+
+        for (input, expected) in cases {
+            assert_eq!(to_upper_title_case(input), expected, "input: {input}");
+        }
+    }
+
+    #[test]
+    fn lower_title_case_matches_derive() {
+        let cases = [
+            ("area_km2", "area km2"),
+            ("capital_city", "capital city"),
+            ("XMLHttpRequest", "xml http request"),
+            ("HTTPResponse", "http response"),
+            ("foo2bar", "foo2bar"),
+            ("my_field_1", "my field 1"),
+            ("someURL", "some url"),
+            ("ID", "id"),
+            ("userID", "user id"),
+        ];
+
+        for (input, expected) in cases {
+            assert_eq!(to_lower_title_case(input), expected, "input: {input}");
+        }
+    }
 }
 
 // todo: Add a lambda with all arguments

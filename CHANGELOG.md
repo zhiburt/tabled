@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- Added `Format::upper_title_case` and `Format::lower_title_case` functions (by [@stan270](https://github.com/stan270)).
+
 ## [0.22.0] - 2026-09-05
 
 ### Added
