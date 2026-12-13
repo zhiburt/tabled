@@ -7,6 +7,7 @@ mod disable_test;
 mod duplicate_test;
 mod extract_test;
 mod format_test;
+mod format_title_case_test;
 mod formatting_test;
 mod height_test;
 mod highlingt_test;

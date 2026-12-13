@@ -18,7 +18,7 @@ maintenance = { status = "actively-developed" }
 
 [features]
 default = ["derive", "macros", "assert"]
-std = ["papergrid/std", "testing_table?/std"]
+std = ["papergrid/std", "testing_table?/std", "heck"]
 derive = ["tabled_derive", "std"]
 ansi = ["papergrid/ansi", "testing_table?/ansi", "ansi-str", "ansitok", "std"]
 macros = ["std"]
@@ -28,6 +28,7 @@ assert = ["testing_table"]
 papergrid = { version = "0.18.0", default-features = false }
 tabled_derive = { version = "0.12", optional = true, path = "../tabled_derive" }
 testing_table = { version = "0.3", default-features = false, optional = true }
+heck = { version = "0.5", optional = true }
 ansi-str = { version = "0.9", optional = true }
 ansitok = { version = "0.3", optional = true }
 
