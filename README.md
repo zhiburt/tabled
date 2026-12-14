@@ -369,7 +369,7 @@ An example for castomization,
 where we remove all vertical and horizontal lines but adding single line.
 
 ```rust
-use tabled::settings::{Style, HorizontalLine, VerticalLine};
+use tabled::settings::{Style, style::{HorizontalLine, VerticalLine}};
 
 let style = Style::modern()
     .horizontals([(1, HorizontalLine::inherit(Style::modern()).horizontal('═'))])
@@ -690,7 +690,7 @@ use tabled::{
     Table,
 };
 
-let mut table = Table::new([[0; 4]; 3]);
+let mut table = Table::new([[0; 10]; 3]);
 table.modify(
     Rows::new(..),
     Format::positioned(|_, p| ((p.row) * (p.col)).to_string()),
@@ -900,10 +900,10 @@ use tabled::settings::{Width, object::Rows};
 
 // Wrap content to 10 chars in case it's bigger than that
 // in a first row.
-table.modify(Rows::first().with(Width::wrap(10)));
+table.modify(Rows::first(), Width::wrap(10));
 
 // Use a strategy where we try not to keep words split (where possible).
-table.modify(Rows::new(1..).with(Width::wrap(10).keep_words()));
+table.modify(Rows::new(1..), Width::wrap(10).keep_words(true));
 ```
 
 `Wrap` can be used to set a maximum width of a whole table.
@@ -956,7 +956,7 @@ You can tweak `Truncate`, `Wrap`, `MinWidth` logic by setting a priority by whic
 ```rust
 use tabled::settings::{Width, peaker::Priority};
 
-table.with(Width::truncate(10).priority(Priority::min()));
+table.with(Width::truncate(10).priority(Priority::min(true)));
 ```
 
 #### Percent
@@ -1554,8 +1554,8 @@ pub struct Record {
 }
 
 impl Record {
-    fn display_valid(&self, arg: usize) -> String {
-        match self.valid {
+    fn display_valid(_: &Option<bool>, record: &Self, arg: usize) -> String {
+        match record.valid {
             Some(s) => format!("is valid thing = {} {}", s, arg),
             None => format!("is not valid {}", arg),
         }
@@ -1719,9 +1719,8 @@ let head = [
 ];
 let iter = std::iter::once(head).chain(iter);
 
-let table = IterTable::new(iter)
-    .sniff(2)
-    .with(Style::modern().remove_horizontal());
+let mut table = IterTable::new(iter);
+table.sniff(2).with(Style::modern().remove_horizontal());
     
 let output = table.to_string();
     
@@ -1985,7 +1984,7 @@ Then you can use colored strings as values and table will be properly rendered.
 Tuning our favorite example will result in the following:
 
 ```rust
-use tabled::{format::Format, object::Columns, Style, Table};
+use tabled::{settings::{object::Columns, Color, Style}, Table};
 
 let mut table = Table::new(&data);
 table
@@ -2084,7 +2083,7 @@ You can apply settings to a subgroup of cells using `and` and `not` methods for 
 use tabled::settings::object::{Object, Segment, Cell, Rows, Columns};
 Segment::all().not(Rows::first()); // select all cells except header.
 Columns::first().and(Columns::last()); // select cells from first and last columns.
-Rows::first().and(Columns::one(0)).not(Cell(0, 0)); // select the header and first column except the (0, 0) cell.
+Rows::first().and(Columns::one(0)).not(Cell::new(0, 0)); // select the header and first column except the (0, 0) cell.
 ```
 
 Also you can target a column via its name using `ByColumnName`.
