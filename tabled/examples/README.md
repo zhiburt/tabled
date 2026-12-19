@@ -519,6 +519,8 @@ vvvvvvvvvvvvvvvvvv
 
 ## span
 
+Follow the [step-by-step tour of cell spans](../src/settings/span/mod.rs) to see how each setting changes the table.
+
 ```
 ┌───────────────────────────────────────────────────────────────────────────────┐
 │ span all 5 columns                                                            │

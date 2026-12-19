@@ -1,14 +1,121 @@
-//! This module contains a [`Span`] settings, it helps to
-//! make a cell take more space then it generally takes.
+//! Use [`Span`] to extend a cell across columns or rows.
 //!
-//! # Example
+//! # A tour of cell spans
 //!
-//! ```rust,no_run
-//! # use tabled::{Table, settings::{Style, Span, Modify, object::Columns}};
-//! # let data: Vec<&'static str> = Vec::new();
-//! let mut table = Table::new(&data);
-//! table.modify(Columns::one(0), Span::column(2));
+//! Coordinates are zero-based `(row, column)` pairs. For arrays, [`Table::new`](crate::Table::new)
+//! generates a header at row `0`, so the first data cell is `(1, 0)`.
+//!
 //! ```
+//! use tabled::{
+//!     assert::assert_table,
+//!     settings::{themes::BorderCorrection, Alignment, Span, Style},
+//!     Table,
+//! };
+//!
+//! let mut table = Table::new([[1, 2, 3], [4, 5, 6], [7, 8, 9]]);
+//! assert_table!(table,
+//!     "+---+---+---+"
+//!     "| 0 | 1 | 2 |"
+//!     "+---+---+---+"
+//!     "| 1 | 2 | 3 |"
+//!     "+---+---+---+"
+//!     "| 4 | 5 | 6 |"
+//!     "+---+---+---+"
+//!     "| 7 | 8 | 9 |"
+//!     "+---+---+---+"
+//! );
+//!
+//! // A width of 2 includes the selected cell. The 2 covers the 3 to its right.
+//! table.modify((1, 1), Span::column(2));
+//! assert_table!(table,
+//!     "+---+---+---+"
+//!     "| 0 | 1 | 2 |"
+//!     "+---+---+---+"
+//!     "| 1 | 2     |"
+//!     "+---+---+---+"
+//!     "| 4 | 5 | 6 |"
+//!     "+---+---+---+"
+//!     "| 7 | 8 | 9 |"
+//!     "+---+---+---+"
+//! );
+//!
+//! // Extend one column to the left. The 6 replaces the 5 in the merged cell.
+//! table.modify((2, 2), Span::column(-1));
+//! assert_table!(table,
+//!     "+---+---+---+"
+//!     "| 0 | 1 | 2 |"
+//!     "+---+---+---+"
+//!     "| 1 | 2     |"
+//!     "+---+---+---+"
+//!     "| 4 | 6     |"
+//!     "+---+---+---+"
+//!     "| 7 | 8 | 9 |"
+//!     "+---+---+---+"
+//! );
+//!
+//! // A width of 0 spans the whole row, keeping 7 and clearing 8 and 9.
+//! table.modify((3, 0), Span::column(0));
+//! assert_table!(table,
+//!     "+---+---+---+"
+//!     "| 0 | 1 | 2 |"
+//!     "+---+---+---+"
+//!     "| 1 | 2     |"
+//!     "+---+---+---+"
+//!     "| 4 | 6     |"
+//!     "+---+---+---+"
+//!     "| 7         |"
+//!     "+---+---+---+"
+//! );
+//!
+//! // Reset the width to 1. The dividers return, but the cleared cells stay empty.
+//! table.modify((3, 0), Span::column(1));
+//! assert_table!(table,
+//!     "+---+---+---+"
+//!     "| 0 | 1 | 2 |"
+//!     "+---+---+---+"
+//!     "| 1 | 2     |"
+//!     "+---+---+---+"
+//!     "| 4 | 6     |"
+//!     "+---+---+---+"
+//!     "| 7 |   |   |"
+//!     "+---+---+---+"
+//! );
+//!
+//! // Span two rows so that 1 covers the 4 below it.
+//! table.modify((1, 0), Span::row(2));
+//! assert_table!(table,
+//!     "+---+---+---+"
+//!     "| 0 | 1 | 2 |"
+//!     "+---+---+---+"
+//!     "| 1 | 2     |"
+//!     "+   +---+---+"
+//!     "|   | 6     |"
+//!     "+---+---+---+"
+//!     "| 7 |   |   |"
+//!     "+---+---+---+"
+//! );
+//!
+//! // Round the corners, fix the border junctions around spans, and center the text.
+//! table.with(Style::modern_rounded())
+//!     .with(BorderCorrection::span())
+//!     .with(Alignment::center());
+//! assert_table!(table,
+//!     "╭───┬───┬───╮"
+//!     "│ 0 │ 1 │ 2 │"
+//!     "├───┼───┴───┤"
+//!     "│ 1 │   2   │"
+//!     "│   ├───────┤"
+//!     "│   │   6   │"
+//!     "├───┼───┬───┤"
+//!     "│ 7 │   │   │"
+//!     "╰───┴───┴───╯"
+//! );
+//! ```
+//!
+//! For more boundary values, see the [column span] and [row span] examples.
+//!
+//! [column span]: https://github.com/zhiburt/tabled/blob/master/tabled/examples/span_column.rs
+//! [row span]: https://github.com/zhiburt/tabled/blob/master/tabled/examples/span_row.rs
 
 mod column;
 mod row;
