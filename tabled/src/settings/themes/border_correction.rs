@@ -145,7 +145,9 @@ fn correct_span_styles(cfg: &mut SpannedConfig, shape: (usize, usize)) {
             if has_left_border {
                 let has_left = col > 0 && has_top(cfg, (row, col - 1).into(), shape);
                 if has_left {
-                    border.left_top_corner = borders.right_intersection;
+                    border.left_top_corner = borders
+                        .right_intersection
+                        .or_else(|| cfg.get_horizontal_line(row)?.right);
                 } else {
                     border.left_top_corner = borders.vertical;
                 }
@@ -155,7 +157,9 @@ fn correct_span_styles(cfg: &mut SpannedConfig, shape: (usize, usize)) {
             if has_right_border {
                 let has_right = col + 1 < shape.1 && has_top(cfg, (row, col + 1).into(), shape);
                 if has_right {
-                    border.right_top_corner = borders.left_intersection;
+                    border.right_top_corner = borders
+                        .left_intersection
+                        .or_else(|| cfg.get_horizontal_line(row)?.left);
                 } else {
                     border.right_top_corner = borders.vertical;
                 }
