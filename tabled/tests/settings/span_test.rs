@@ -1440,6 +1440,19 @@ test_table!(
     "└───┴──────────┴─────────────────────┘"
 );
 
+test_table!(
+    border_correction_row_span_on_rounded_header,
+    Matrix::new(1, 2)
+        .with(Style::rounded())
+        .modify((0, 1), Span::row(2))
+        .with(BorderCorrection::span()),
+    "╭───┬──────────┬──────────╮"
+    "│ N │ column 0 │ column 1 │"
+    "├───┤          ├──────────┤"
+    "│ 0 │          │   0-1    │"
+    "╰───┴──────────┴──────────╯"
+);
+
 fn create_span_list(count_rows: usize, count_cols: usize) -> impl Iterator<Item = Position> {
     (0..count_rows).flat_map(move |r| (0..count_cols).map(move |c| (r, c).into()))
 }
