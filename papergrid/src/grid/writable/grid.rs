@@ -543,33 +543,35 @@ mod grid_not_spanned {
         }
 
         let mut table_line = 0;
-        let mut prev_empty_horizontal = false;
+        let mut new_line = false;
         for row in 0..shape.count_rows {
             let height = ctx.dims.get_height(row);
+            let has_horizontal = ctx.cfg.has_horizontal(row, shape.count_rows);
 
-            if ctx.cfg.has_horizontal(row, shape.count_rows) {
-                if prev_empty_horizontal {
-                    f.reset()?;
-                }
+            if new_line && (has_horizontal || height > 0) {
+                f.reset()?;
+                new_line = false;
+            }
 
+            if has_horizontal {
                 print_margin_left(f, ctx.cfg, table_line, total_height)?;
                 print_split_line(f, ctx.cfg, ctx.dims, row, shape)?;
                 print_margin_right(f, ctx.cfg, table_line, total_height)?;
 
                 if height > 0 {
                     f.reset()?;
-                    prev_empty_horizontal = false;
                 } else {
-                    prev_empty_horizontal = true;
+                    new_line = true;
                 }
 
                 table_line += 1;
-            } else if height > 0 && prev_empty_horizontal {
-                f.reset()?;
-                prev_empty_horizontal = false;
             }
 
             for i in 0..height {
+                if new_line {
+                    f.reset()?;
+                }
+
                 print_margin_left(f, ctx.cfg, table_line, total_height)?;
 
                 for col in 0..shape.count_columns {
@@ -586,18 +588,16 @@ mod grid_not_spanned {
 
                 print_margin_right(f, ctx.cfg, table_line, total_height)?;
 
-                let is_last_line = i + 1 == height;
-                let is_last_row = row + 1 == shape.count_rows;
-                if !(is_last_line && is_last_row) {
-                    f.reset()?;
-                }
-
+                new_line = true;
                 table_line += 1;
             }
         }
 
         if ctx.cfg.has_horizontal(shape.count_rows, shape.count_rows) {
-            f.reset()?;
+            if new_line {
+                f.reset()?;
+            }
+
             print_margin_left(f, ctx.cfg, table_line, total_height)?;
             print_split_line(f, ctx.cfg, ctx.dims, shape.count_rows, shape)?;
             print_margin_right(f, ctx.cfg, table_line, total_height)?;
@@ -1280,33 +1280,35 @@ mod grid_spanned {
         }
 
         let mut table_line = 0;
-        let mut prev_empty_horizontal = false;
+        let mut new_line = false;
         for row in 0..shape.count_rows {
             let count_lines = ctx.dims.get_height(row);
+            let has_horizontal = ctx.cfg.has_horizontal(row, shape.count_rows);
 
-            if ctx.cfg.has_horizontal(row, shape.count_rows) {
-                if prev_empty_horizontal {
-                    f.write_char('\n')?;
-                }
+            if new_line && (has_horizontal || count_lines > 0) {
+                f.write_char('\n')?;
+                new_line = false;
+            }
 
+            if has_horizontal {
                 print_margin_left(f, ctx.cfg, table_line, total_height)?;
                 print_split_line_spanned(f, &ctx, row, shape)?;
                 print_margin_right(f, ctx.cfg, table_line, total_height)?;
 
                 if count_lines > 0 {
                     f.write_char('\n')?;
-                    prev_empty_horizontal = false;
                 } else {
-                    prev_empty_horizontal = true;
+                    new_line = true;
                 }
 
                 table_line += 1;
-            } else if count_lines > 0 && prev_empty_horizontal {
-                f.write_char('\n')?;
-                prev_empty_horizontal = false;
             }
 
             for i in 0..count_lines {
+                if new_line {
+                    f.write_char('\n')?;
+                }
+
                 print_margin_left(f, ctx.cfg, table_line, total_height)?;
 
                 for col in 0..shape.count_columns {
@@ -1366,18 +1368,16 @@ mod grid_spanned {
 
                 print_margin_right(f, ctx.cfg, table_line, total_height)?;
 
-                let is_last_line = i + 1 == count_lines;
-                let is_last_row = row + 1 == shape.count_rows;
-                if !(is_last_line && is_last_row) {
-                    f.write_char('\n')?;
-                }
-
+                new_line = true;
                 table_line += 1;
             }
         }
 
         if ctx.cfg.has_horizontal(shape.count_rows, shape.count_rows) {
-            f.write_char('\n')?;
+            if new_line {
+                f.write_char('\n')?;
+            }
+
             print_margin_left(f, ctx.cfg, table_line, total_height)?;
             print_split_line(f, ctx.cfg, ctx.dims, shape.count_rows, shape)?;
             print_margin_right(f, ctx.cfg, table_line, total_height)?;
