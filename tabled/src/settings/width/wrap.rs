@@ -464,6 +464,14 @@ fn wrap_text_keeping_words(text: &str, width: usize, prefix: &str, suffix: &str)
         pos: usize,
     }
 
+    /// Returns a length of non style sequences (`\x1b[K` for example) a block starts with.
+    ///
+    /// They are a part of a block text, but not of a stripped text,
+    /// so they must not be counted when we move through a block.
+    fn escape_length(text: &str) -> usize {
+        text.len() - ansi_str::AnsiStr::ansi_strip(text).len()
+    }
+
     impl<'a> Blocks<'a> {
         fn new(text: &'a str) -> Self {
             Self {
@@ -511,7 +519,8 @@ fn wrap_text_keeping_words(text: &str, width: usize, prefix: &str, suffix: &str)
                     continue;
                 }
 
-                let text_size = text.len();
+                let escape_size = escape_length(text);
+                let text_size = text.len() - escape_size;
 
                 match text_size.cmp(&size) {
                     std::cmp::Ordering::Less => {
@@ -528,9 +537,9 @@ fn wrap_text_keeping_words(text: &str, width: usize, prefix: &str, suffix: &str)
                     }
                     std::cmp::Ordering::Greater => {
                         let _ = write!(buf, "{}", block.style().start());
-                        let slice = &text[..size];
-                        buf.push_str(slice);
-                        self.last_block = Some(BlockSlice { block, pos: size });
+                        let pos = escape_size + size;
+                        buf.push_str(&text[..pos]);
+                        self.last_block = Some(BlockSlice { block, pos });
 
                         return;
                     }
@@ -570,11 +579,18 @@ fn wrap_text_keeping_words(text: &str, width: usize, prefix: &str, suffix: &str)
                     continue;
                 }
 
+                let escape_size = escape_length(text);
+                let (escape, text) = text.split_at(escape_size);
+
                 let mut chars = text.chars();
-                let ch = chars.next().expect("ok");
+                let ch = match chars.next() {
+                    Some(ch) => ch,
+                    None => continue,
+                };
                 let ch_size = ch.len_utf8();
 
                 let _ = write!(buf, "{}", block.style().start());
+                buf.push_str(escape);
                 buf.push(ch);
 
                 if chars.next().is_none() {
@@ -585,7 +601,7 @@ fn wrap_text_keeping_words(text: &str, width: usize, prefix: &str, suffix: &str)
 
                     self.last_block = Some(BlockSlice {
                         block,
-                        pos: ch_size,
+                        pos: escape_size + ch_size,
                     });
                     return;
                 }
@@ -623,11 +639,12 @@ fn wrap_text_keeping_words(text: &str, width: usize, prefix: &str, suffix: &str)
 
             for block in self.iter.by_ref() {
                 let text = block.text();
-                let text_size = text.len();
-
                 if text.is_empty() {
                     continue;
                 }
+
+                let escape_size = escape_length(text);
+                let text_size = text.len() - escape_size;
 
                 match text_size.cmp(&size) {
                     std::cmp::Ordering::Less => {
@@ -638,7 +655,9 @@ fn wrap_text_keeping_words(text: &str, width: usize, prefix: &str, suffix: &str)
                     }
                     std::cmp::Ordering::Greater => {
                         let _ = write!(buf, "{}", block.style().start());
-                        self.last_block = Some(BlockSlice { block, pos: size });
+                        buf.push_str(&text[..escape_size]);
+                        let pos = escape_size + size;
+                        self.last_block = Some(BlockSlice { block, pos });
                         return;
                     }
                 }
@@ -935,6 +954,25 @@ mod tests {
         assert_eq!(split_keeping_words("😳😳😳😳😳", 1), "�\n�\n�\n�\n�");
 
         assert_eq!(split_keeping_words("111 234 1", 4), "111 \n234 \n1");
+    }
+
+    #[cfg(feature = "ansi")]
+    #[test]
+    fn split_by_line_keeping_words_escape_sequence_test() {
+        // `grep --color` puts a `\x1b[K` after each color
+        assert_eq!(
+            wrap_text("\u{1b}[Khello world foo", 11, true),
+            "\u{1b}[Khello world\n foo"
+        );
+        assert_eq!(
+            wrap_text("\u{1b}[Kééé world", 6, true),
+            "\u{1b}[Kééé \nworld"
+        );
+        assert_eq!(wrap_text("\u{1b}[Kabcdé", 2, true), "\u{1b}[Kab\ncd\né");
+        assert_eq!(
+            wrap_text("so \u{1b}[31m\u{1b}[Kschön\u{1b}[0m\u{1b}[K und", 5, true),
+            "so \n\u{1b}[31m\u{1b}[Kschön\u{1b}[39m\n\u{1b}[K und"
+        );
     }
 
     #[cfg(feature = "ansi")]
