@@ -216,11 +216,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Run cargo-tarpaulin
-        uses: actions-rs/tarpaulin@v0.1
+      - uses: taiki-e/install-action@v2.91.7
         with:
-          version: "0.15.0"
-          args: "--workspace --out Lcov --output-dir ./coverage --exclude-files target/* --exclude-files tabled_derive/* --exclude-files examples/*"
+          tool: cargo-tarpaulin@0.39.0
+      - name: Run cargo-tarpaulin
+        run: >-
+          cargo tarpaulin --workspace --out Xml Lcov --output-dir ./coverage
+          --exclude-files 'target/*' 'tabled_derive/*' 'examples/*'
       - name: Coveralls
         uses: coverallsapp/github-action@master
         with:
