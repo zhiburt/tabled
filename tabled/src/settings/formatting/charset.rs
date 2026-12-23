@@ -43,6 +43,8 @@ use crate::{
 pub struct Charset {
     clean: bool,
     tab_size: Option<usize>,
+    #[cfg(feature = "ansi")]
+    strip: bool,
 }
 
 impl Charset {
@@ -52,6 +54,8 @@ impl Charset {
         Self {
             clean: false,
             tab_size: None,
+            #[cfg(feature = "ansi")]
+            strip: false,
         }
     }
 
@@ -125,6 +129,47 @@ impl Charset {
         self
     }
 
+    /// Removes ANSI escape sequences (colors, hyperlinks and so on) from the content of cells.
+    ///
+    /// It can be combined with [`Charset::clean`] and [`Charset::tab_size`],
+    /// the sequences are always removed first.
+    ///
+    /// Notice that it doesn't affect colors which were set by table settings,
+    /// such as [`Color`] and [`BorderColor`].
+    ///
+    /// # Example
+    ///
+    #[cfg_attr(feature = "assert", doc = "```")]
+    #[cfg_attr(not(feature = "assert"), doc = "```ignore")]
+    /// use tabled::{
+    ///     Table, settings::formatting::Charset,
+    ///     assert::assert_table,
+    /// };
+    ///
+    /// let text = "\u{1b}[31mred\u{1b}[39m text";
+    ///
+    /// let mut table = Table::new([text]);
+    /// table.with(Charset::new().strip());
+    ///
+    /// assert_table!(
+    ///     table,
+    ///     "+----------+"
+    ///     "| &str     |"
+    ///     "+----------+"
+    ///     "| red text |"
+    ///     "+----------+"
+    /// );
+    /// ```
+    ///
+    /// [`Color`]: crate::settings::Color
+    /// [`BorderColor`]: crate::settings::style::BorderColor
+    #[cfg(feature = "ansi")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "ansi")))]
+    pub fn strip(mut self) -> Self {
+        self.strip = true;
+        self
+    }
+
     /// Removes all symbols which may break the layout such as `\t`, `\r` and more.
     ///
     /// Notice that tab is just removed rather then being replaced with spaces.
@@ -142,6 +187,23 @@ impl Charset {
     pub fn charset_clean(s: &str) -> Cow<'_, str> {
         Cow::Owned(charset_clean(s, 4))
     }
+
+    fn format(self, text: &str) -> String {
+        #[cfg(feature = "ansi")]
+        let stripped = if self.strip {
+            ansi_str::AnsiStr::ansi_strip(text)
+        } else {
+            Cow::Borrowed(text)
+        };
+        #[cfg(feature = "ansi")]
+        let text = stripped.as_ref();
+
+        match (self.clean, self.tab_size) {
+            (true, tab_size) => charset_clean(text, tab_size.unwrap_or(0)),
+            (false, Some(tab_size)) => charset_tab(text, tab_size),
+            (false, None) => text.to_string(),
+        }
+    }
 }
 
 impl<R, D, C> TableOption<R, C, D> for Charset
@@ -151,7 +213,7 @@ where
     fn change(self, records: &mut R, _: &mut C, _: &mut D) {
         // TODO: Add a grid iterator which produces POS to squash these for loops
 
-        if !self.clean && self.tab_size.is_none() {
+        if self == Self::new() {
             return;
         }
 
@@ -160,25 +222,7 @@ where
                 let pos = Position::new(row, col);
                 let text = records.get_text(pos);
 
-                let text = match self {
-                    Charset {
-                        clean: true,
-                        tab_size: None,
-                    } => charset_clean(text, 0),
-                    Charset {
-                        clean: true,
-                        tab_size: Some(tab),
-                    } => charset_clean(text, tab),
-                    Charset {
-                        clean: false,
-                        tab_size: Some(tab),
-                    } => charset_tab(text, tab),
-                    Charset {
-                        clean: false,
-                        tab_size: None,
-                    } => unreachable!(),
-                };
-
+                let text = self.format(text);
                 records.set(pos, text);
             }
         }
@@ -190,7 +234,7 @@ where
     R: Records + ExactRecords + PeekableRecords + RecordsMut<String>,
 {
     fn change(self, records: &mut R, _: &mut C, entity: Entity) {
-        if !self.clean && self.tab_size.is_none() {
+        if self == Self::new() {
             return;
         }
 
@@ -200,25 +244,7 @@ where
         for pos in entity.iter(count_rows, count_cols) {
             let text = records.get_text(pos);
 
-            let text = match self {
-                Charset {
-                    clean: true,
-                    tab_size: None,
-                } => charset_clean(text, 0),
-                Charset {
-                    clean: true,
-                    tab_size: Some(tab),
-                } => charset_clean(text, tab),
-                Charset {
-                    clean: false,
-                    tab_size: Some(tab),
-                } => charset_tab(text, tab),
-                Charset {
-                    clean: false,
-                    tab_size: None,
-                } => unreachable!(),
-            };
-
+            let text = self.format(text);
             records.set(pos, text);
         }
     }

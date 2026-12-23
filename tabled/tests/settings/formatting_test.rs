@@ -33,6 +33,44 @@ test_table!(
     "+----------+"
 );
 
+#[cfg(feature = "ansi")]
+test_table!(
+    charset_strip,
+    Table::new(["\u{1b}[31mred\u{1b}[39m", "plain text"]).with(Charset::new().strip()),
+    "+------------+"
+    "| &str       |"
+    "+------------+"
+    "| red        |"
+    "+------------+"
+    "| plain text |"
+    "+------------+"
+);
+
+#[cfg(feature = "ansi")]
+test_table!(
+    charset_strip_with_clean_and_tab_size,
+    Table::new(["\u{1b}[31mSome\ttext\r\u{1b}[39m"])
+        .with(Charset::new().clean().tab_size(4).strip()),
+    "+--------------+"
+    "| &str         |"
+    "+--------------+"
+    "| Some    text |"
+    "+--------------+"
+);
+
+#[cfg(feature = "ansi")]
+test_table!(
+    charset_strip_column_keeps_color_setting,
+    Table::new([("\u{1b}[31mleft\u{1b}[39m", "\u{1b}[32mright\u{1b}[39m")])
+        .modify(Columns::first(), Color::FG_BLUE)
+        .modify(Columns::first(), Charset::new().strip()),
+    "+------+-------+"
+    "| \u{1b}[34m&str\u{1b}[39m | &str  |"
+    "+------+-------+"
+    "| \u{1b}[34mleft\u{1b}[39m | \u{1b}[32mright\u{1b}[39m |"
+    "+------+-------+"
+);
+
 test_table!(
     justification,
     Matrix::new(3, 3).with(Justification::new('#')),
