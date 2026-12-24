@@ -131,6 +131,20 @@ fn cut_str_colored(text: &str, width: usize) -> Cow<'_, str> {
     Cow::Owned(buf.into_owned())
 }
 
+/// A width a char takes when a string is split into parts.
+///
+/// Combining marks take none, so they stay with their base letter.
+/// Control chars, invisible format chars and emoji selectors are counted as one.
+pub(crate) fn get_split_width(c: char) -> usize {
+    match c {
+        '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{feff}' => 1,
+        '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' => 1,
+        '\u{20e3}' | '\u{fe00}'..='\u{fe0f}' => 1,
+        _ if c.is_control() => 1,
+        _ => get_char_width(c),
+    }
+}
+
 /// The function splits a string in the position and
 /// returns a exact number of bytes before the position and in case of a split in an unicode grapheme
 /// a width of a character which was tried to be split in.
@@ -138,7 +152,10 @@ pub(crate) fn split_at_width(s: &str, at_width: usize) -> (usize, usize, usize) 
     let mut length = 0;
     let mut width = 0;
     for c in s.chars() {
-        if width == at_width {
+        let c_width = get_split_width(c);
+
+        // a combining mark still goes with the last char which fits
+        if width == at_width && (c_width > 0 || at_width == 0) {
             break;
         };
 
@@ -148,7 +165,6 @@ pub(crate) fn split_at_width(s: &str, at_width: usize) -> (usize, usize, usize) 
             continue;
         }
 
-        let c_width = std::cmp::max(1, get_char_width(c));
         let c_length = c.len_utf8();
 
         // We cut the chars which takes more then 1 symbol to display,
@@ -275,6 +291,11 @@ mod tests {
         assert_eq!(cut_str("🏳️🏳️", 2), "🏳\u{fe0f}");
         assert_eq!(get_line_width("🏳️🏳️"), get_line_width("🏳\u{fe0f}🏳\u{fe0f}"));
 
+        assert_eq!(cut_str("e\u{301}e\u{301}", 1), "e\u{301}");
+        assert_eq!(cut_str("e\u{301}e\u{301}", 2), "e\u{301}e\u{301}");
+        assert_eq!(cut_str("e\u{301}", 0), "");
+        assert_eq!(cut_str("বাংলা", 1), "বা");
+
         assert_eq!(cut_str("🎓", 1), "�");
         assert_eq!(cut_str("🎓", 2), "🎓");
 
@@ -332,6 +353,12 @@ mod tests {
             get_line_width(emojies),
             get_line_width("\u{1b}[31;100m🏳\u{fe0f}🏳\u{fe0f}\u{1b}[39m\u{1b}[49m")
         );
+    }
+
+    #[test]
+    fn split_keeps_combining_marks() {
+        let (lhs, rhs) = split_str("e\u{301}e\u{301}", 1);
+        assert_eq!((lhs.as_ref(), rhs.as_ref()), ("e\u{301}", "e\u{301}"));
     }
 
     #[test]
