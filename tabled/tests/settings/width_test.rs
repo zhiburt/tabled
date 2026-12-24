@@ -2595,3 +2595,36 @@ mod derived {
         )
     }
 }
+
+#[test]
+fn wrap_keeps_combining_marks_with_their_letter() {
+    for keep_words in [false, true] {
+        let mut table = Table::new([["e\u{301}e\u{301}e\u{301}e\u{301} বাবা"]]);
+        table.with(Modify::new(Segment::all()).with(Width::wrap(3).keep_words(keep_words)));
+        let table = table.to_string();
+
+        let lines = match keep_words {
+            false => ["| e\u{301}e\u{301}e\u{301} |", "| e\u{301} বা |", "| বা   |"],
+            true => ["| e\u{301}e\u{301}e\u{301} |", "| e\u{301}   |", "| বাবা  |"],
+        };
+
+        assert!(table.contains(&lines.join("\n")), "{}", table);
+    }
+}
+
+#[cfg(feature = "ansi")]
+#[test]
+fn wrap_keeps_colored_combining_mark_with_its_letter() {
+    for keep_words in [false, true] {
+        let text = format!("{}\u{301}b", Color::FG_RED.colorize("aaa"));
+        let mut table = Table::new([[text]]);
+        table.with(Modify::new(Segment::all()).with(Width::wrap(3).keep_words(keep_words)));
+        let table = table.to_string();
+
+        assert!(
+            AnsiStr::ansi_strip(&table).contains("| aaa\u{301} |\n| b   |"),
+            "{}",
+            table
+        );
+    }
+}
