@@ -13,7 +13,7 @@ use crate::{
             vec_records::Cell, EmptyRecords, ExactRecords, IntoRecords, PeekableRecords, Records,
             RecordsMut,
         },
-        util::string::{get_char_width, get_string_width},
+        util::string::get_string_width,
     },
     settings::{
         measurement::Measurement,
@@ -21,6 +21,7 @@ use crate::{
         width::Width,
         CellOption, TableOption,
     },
+    util::string::get_split_width,
 };
 
 use super::util::get_table_total_width;
@@ -254,12 +255,12 @@ fn wrap_text_basic(s: &str, width: usize) -> String {
             continue;
         }
 
-        if current_width == width {
+        let char_width = get_split_width(c);
+        if current_width == width && char_width > 0 {
             buf.push('\n');
             current_width = 0;
         }
 
-        let char_width = std::cmp::max(1, get_char_width(c));
         let has_line_space = current_width + char_width <= width;
         if !has_line_space {
             let is_char_small = char_width <= width;
@@ -304,7 +305,7 @@ fn wrap_text_basic(text: &str, width: usize, line_prefix: &str, line_suffix: &st
         }
 
         let available = width - line_width;
-        if available == 0 {
+        if available == 0 && !text.starts_with(|c| get_split_width(c) == 0) {
             buf.push('\n');
             line_width = 0;
         }
@@ -322,7 +323,7 @@ fn wrap_text_basic(text: &str, width: usize, line_prefix: &str, line_suffix: &st
                 continue;
             }
 
-            let char_width = std::cmp::max(1, get_char_width(c));
+            let char_width = get_split_width(c);
             let line_has_space = line_width + char_width <= width;
             if line_has_space {
                 buf.push(c);
@@ -418,7 +419,7 @@ fn wrap_text_keeping_words_noansi(text: &str, width: usize) -> String {
         for c in word.chars() {
             // take 1 char by 1 and just push it
 
-            let char_width = std::cmp::max(1, get_char_width(c));
+            let char_width = get_split_width(c);
             let line_has_space = line_width + char_width <= width;
             if !line_has_space {
                 let is_char_small = char_width <= width;
@@ -728,7 +729,7 @@ fn wrap_text_keeping_words(text: &str, width: usize, prefix: &str, suffix: &str)
 
         // take 1 char by 1 and just push it
         for c in word.chars() {
-            let char_width = std::cmp::max(1, get_char_width(c));
+            let char_width = get_split_width(c);
             let char_size = c.len_utf8();
 
             let line_has_space = line_width + char_width <= width;
