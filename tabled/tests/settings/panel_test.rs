@@ -373,3 +373,27 @@ test_table!(
     " n |   |          |          |          "
     " s |   |          |          |          "
 );
+
+test_table!(
+    panel_header_on_empty_table,
+    tabled::builder::Builder::default().build().with(Panel::header("Linux")),
+    "+-------+"
+    "| Linux |"
+    "+-------+"
+);
+
+test_table!(
+    panel_footer_on_empty_table,
+    tabled::builder::Builder::default().build().with(Panel::footer("Linux")),
+    "+-------+"
+    "| Linux |"
+    "+-------+"
+);
+
+test_table!(
+    panel_vertical_on_empty_table,
+    tabled::builder::Builder::default().build().with(Panel::vertical(0, "Linux")),
+    "+-------+"
+    "| Linux |"
+    "+-------+"
+);
