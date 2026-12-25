@@ -40,10 +40,15 @@ where
         move_rows_aside(records, self.row);
         move_row_spans(cfg, self.row);
 
+        // an empty table has no cell to hold the text
+        if count_cols == 0 {
+            records.push_column();
+        }
+
         let text = self.text.as_ref().to_owned();
         records.set((self.row, 0).into(), text);
 
-        cfg.set_column_span((self.row, 0).into(), count_cols);
+        cfg.set_column_span((self.row, 0).into(), records.count_columns());
     }
 }
 

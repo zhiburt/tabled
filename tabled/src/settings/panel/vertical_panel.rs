@@ -58,13 +58,18 @@ where
             return;
         }
 
+        // an empty table has no cell to hold the text
+        if count_rows == 0 {
+            records.push_row();
+        }
+
         move_columns_aside(records, self.col);
         move_column_spans(cfg, self.col);
 
         let text = self.text.as_ref().to_owned();
         records.set((0, self.col).into(), text);
 
-        cfg.set_row_span((0, self.col).into(), count_rows);
+        cfg.set_row_span((0, self.col).into(), records.count_rows());
     }
 }
 
