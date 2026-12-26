@@ -1,4 +1,5 @@
 mod alignment_test;
+mod boxed_test;
 mod color_test;
 mod colorization;
 mod column_names_test;
