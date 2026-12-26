@@ -58,6 +58,8 @@ mod rotate;
 mod modify;
 
 #[cfg(feature = "std")]
+mod boxed;
+#[cfg(feature = "std")]
 mod color;
 #[cfg(feature = "std")]
 mod concat;
@@ -132,6 +134,7 @@ pub use self::{
 #[cfg(feature = "std")]
 #[cfg_attr(docsrs, doc(cfg(feature = "std")))]
 pub use self::{
+    boxed::{DynCellOption, DynTableOption},
     color::Color,
     concat::Concat,
     disable::Remove,
