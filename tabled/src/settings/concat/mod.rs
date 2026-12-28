@@ -129,13 +129,16 @@ where
         let rhs = &mut self.table;
         match self.mode {
             ConcatMode::Horizontal => {
+                // rows go first, as a column can't be added to a table without rows
+                for _ in count_rows..rhs.count_rows() {
+                    records.push_row();
+                }
+
                 for _ in 0..rhs.count_columns() {
                     records.push_column();
                 }
 
                 for row in count_rows..rhs.count_rows() {
-                    records.push_row();
-
                     for col in 0..records.count_columns() {
                         let pos = Position::new(row, col);
                         records.set(pos, self.default_cell.to_string());
