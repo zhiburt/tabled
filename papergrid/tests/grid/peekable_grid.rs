@@ -237,3 +237,29 @@ test_table!(
     "|is a library     |is a library|is a library    |is a library|"
     "+-----------------+------------+----------------+------------+"
 );
+
+#[test]
+fn vertical_trim_of_cell_with_only_empty_lines() {
+    let mut cfg = SpannedConfig::default();
+    cfg.set_borders(Borders {
+        vertical: Some('|'),
+        left: Some('|'),
+        right: Some('|'),
+        ..Default::default()
+    });
+    cfg.set_trim_vertical(Entity::Global, true);
+
+    let data = [["", "\n", "a"]];
+    let records = VecRecords::new(
+        data.iter()
+            .map(|row| row.iter().map(|&s| Text::new(s.to_string())).collect())
+            .collect(),
+    );
+    let dims = Dims {
+        width: vec![1, 1, 1],
+        height: vec![2],
+    };
+    let grid = PeekableGrid::new(records, &cfg, &dims, NoColors);
+
+    assert_eq!(grid.to_string(), "| | |a|\n| | | |");
+}
