@@ -302,8 +302,11 @@ mod grid_basic {
 
         let mut cell_height = ctx.records.count_lines(pos);
         if text_cfg.formatting.vertical_trim {
-            cell_height -= count_empty_lines_at_start(ctx.records, pos)
-                + count_empty_lines_at_end(ctx.records, pos);
+            // the two counts overlap when all lines are empty
+            cell_height = cell_height.saturating_sub(
+                count_empty_lines_at_start(ctx.records, pos)
+                    + count_empty_lines_at_end(ctx.records, pos),
+            );
         }
 
         if cell_height > height {
@@ -830,8 +833,11 @@ mod grid_not_spanned {
 
         let mut cell_height = ctx.records.count_lines(pos);
         if formatting.vertical_trim {
-            cell_height -= count_empty_lines_at_start(ctx.records, pos)
-                + count_empty_lines_at_end(ctx.records, pos);
+            // the two counts overlap when all lines are empty
+            cell_height = cell_height.saturating_sub(
+                count_empty_lines_at_start(ctx.records, pos)
+                    + count_empty_lines_at_end(ctx.records, pos),
+            );
         }
 
         if cell_height > height {
@@ -1681,8 +1687,11 @@ mod grid_spanned {
         let mut cell_height = ctx.records.count_lines(pos);
         let formatting = ctx.cfg.get_formatting(pos);
         if formatting.vertical_trim {
-            cell_height -= count_empty_lines_at_start(ctx.records, pos)
-                + count_empty_lines_at_end(ctx.records, pos);
+            // the two counts overlap when all lines are empty
+            cell_height = cell_height.saturating_sub(
+                count_empty_lines_at_start(ctx.records, pos)
+                    + count_empty_lines_at_end(ctx.records, pos),
+            );
         }
 
         if cell_height > height {
