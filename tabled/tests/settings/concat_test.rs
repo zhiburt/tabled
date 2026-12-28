@@ -141,3 +141,18 @@ test_table!(
     " 0 |   0-0    |   0-1    |   0-2    "
     " 1 |   1-0    |   1-1    |   1-2    "
 );
+
+test_table!(
+    join_horizontal_to_empty_table,
+    {
+        let mut table = tabled::builder::Builder::default().build();
+        table.with(Concat::horizontal(Matrix::table(2, 2))).to_string()
+    },
+    "+---+----------+----------+"
+    "| N | column 0 | column 1 |"
+    "+---+----------+----------+"
+    "| 0 | 0-0      | 0-1      |"
+    "+---+----------+----------+"
+    "| 1 | 1-0      | 1-1      |"
+    "+---+----------+----------+"
+);
