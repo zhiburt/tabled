@@ -6,6 +6,7 @@ use tabled::{
         config::CompactConfig, dimension::CompactGridDimension, dimension::Estimate,
         records::IterRecords,
     },
+    settings::Style,
     tables::CompactTable,
 };
 
@@ -174,4 +175,29 @@ test_table!(
     "+--+--+--+"
     "| 1-0 | 1-1 | 1-2 |"
     "+--+--+--+"
+);
+
+test_table!(
+    compact_ascii_after_modern,
+    CompactTable::from([["a", "b"], ["c", "d"]])
+        .with(Style::modern())
+        .with(Style::ascii())
+        .to_string(),
+    "+---+---+"
+    "| a | b |"
+    "|---+---|"
+    "| c | d |"
+    "+---+---+"
+);
+
+test_table!(
+    compact_modern_junctions,
+    CompactTable::from([["x", "yy"], ["z", ""]])
+        .with(Style::modern())
+        .to_string(),
+    "┌───┬────┐"
+    "│ x │ yy │"
+    "├───┼────┤"
+    "│ z │    │"
+    "└───┴────┘"
 );
