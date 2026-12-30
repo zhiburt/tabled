@@ -109,6 +109,27 @@ test_table!(
 );
 
 test_table!(
+    join_horizontal_with_shorter_appended_table,
+    Matrix::with_no_frame(2, 1)
+        .with(Style::psql())
+        .with(Concat::horizontal(Matrix::with_no_frame(1, 2).to_table()).default_cell("NaN")),
+    " 0-0 | 0-0 | 0-1 "
+    "-----+-----+-----"
+    " 1-0 | NaN | NaN "
+);
+
+test_table!(
+    join_vertical_with_narrower_appended_table,
+    Matrix::with_no_frame(1, 2)
+        .with(Style::psql())
+        .with(Concat::vertical(Matrix::with_no_frame(2, 1).to_table()).default_cell("NaN")),
+    " 0-0 | 0-1 "
+    "-----+-----"
+    " 0-0 | NaN "
+    " 1-0 | NaN "
+);
+
+test_table!(
     join_horizontal_with_not_default_empty_string,
     {
         let mut table1 = Matrix::table(2, 3);

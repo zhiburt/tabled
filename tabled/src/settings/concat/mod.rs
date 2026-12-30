@@ -150,6 +150,15 @@ where
                         records.set(pos, text);
                     }
                 }
+
+                if !self.default_cell.is_empty() {
+                    for row in rhs.count_rows()..count_rows {
+                        for col in count_cols..records.count_columns() {
+                            let pos = Position::new(row, col);
+                            records.set(pos, self.default_cell.to_string());
+                        }
+                    }
+                }
             }
             ConcatMode::Vertical => {
                 for _ in 0..rhs.count_rows() {
@@ -171,6 +180,15 @@ where
                         let text = rhs.get_records().get_text(pos).to_string();
                         let pos = pos + (count_rows, 0);
                         records.set(pos, text);
+                    }
+                }
+
+                if !self.default_cell.is_empty() {
+                    for col in rhs.count_columns()..count_cols {
+                        for row in count_rows..records.count_rows() {
+                            let pos = Position::new(row, col);
+                            records.set(pos, self.default_cell.to_string());
+                        }
                     }
                 }
             }
