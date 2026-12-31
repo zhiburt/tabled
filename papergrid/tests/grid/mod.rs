@@ -1,4 +1,5 @@
 mod column_span;
+mod compact_grid;
 mod format_configuration;
 mod peekable_grid;
 mod render;

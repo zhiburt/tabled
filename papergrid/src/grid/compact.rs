@@ -180,8 +180,8 @@ where
     let borders_chars = cfg.get_borders();
     let borders_colors = cfg.get_borders_color();
 
-    let horizontal_borders = create_horizontal(borders_chars);
-    let horizontal_colors = create_horizontal_colors(borders_colors);
+    let horizontal_borders = create_horizontal_chars(borders_chars);
+    let horizontal_colors = create_horizontal(borders_colors);
 
     let margin = create_margin(cfg);
 
@@ -371,8 +371,32 @@ fn create_padding(cfg: &CompactConfig) -> Sides<ColoredIndent> {
     )
 }
 
-fn create_horizontal(b: &Borders<char>) -> HorizontalLine<char> {
-    HorizontalLine::new(b.horizontal, b.intersection, b.left, b.right)
+fn create_horizontal_chars(b: &Borders<char>) -> HorizontalLine<char> {
+    const ASCII: Borders<char> = Borders {
+        top: Some('-'),
+        bottom: Some('-'),
+        horizontal: Some('-'),
+        vertical: Some('|'),
+        left: Some('|'),
+        right: Some('|'),
+        ..Borders::filled('+')
+    };
+
+    // Only the complete ASCII preset keeps vertical sides on compact separators.
+    if *b == ASCII {
+        return HorizontalLine::new(b.horizontal, b.intersection, b.left, b.right);
+    }
+
+    create_horizontal(b)
+}
+
+fn create_horizontal<T: Copy>(b: &Borders<T>) -> HorizontalLine<T> {
+    HorizontalLine::new(
+        b.horizontal,
+        b.intersection,
+        b.left_intersection.or(b.left),
+        b.right_intersection.or(b.right),
+    )
 }
 
 fn create_horizontal_top(b: &Borders<char>) -> HorizontalLine<char> {
@@ -386,10 +410,6 @@ fn create_horizontal_bottom(b: &Borders<char>) -> HorizontalLine<char> {
         b.bottom_left,
         b.bottom_right,
     )
-}
-
-fn create_horizontal_colors(b: &Borders<ANSIString>) -> HorizontalLine<ANSIString> {
-    HorizontalLine::new(b.horizontal, b.intersection, b.left, b.right)
 }
 
 fn create_horizontal_top_colors(b: &Borders<ANSIString>) -> HorizontalLine<ANSIString> {
@@ -581,46 +601,31 @@ where
     let chars_main = borders.main.unwrap_or(' ');
 
     if let Some(c) = borders.left {
-        if let Some(color) = &borders_colors.right {
-            prepare_coloring(f, color, &mut used_color)?;
-        }
-
+        prepare_coloring(f, borders_colors.left, &mut used_color)?;
         f.write_char(c)?;
     }
 
     let width = dimension.get_width(0);
     if width > 0 {
-        if let Some(color) = borders_colors.main {
-            prepare_coloring(f, &color, &mut used_color)?;
-        }
-
+        prepare_coloring(f, borders_colors.main, &mut used_color)?;
         repeat_char(f, chars_main, width)?;
     }
 
     for col in 1..count_columns {
         if let Some(c) = borders.intersection {
-            if let Some(color) = borders_colors.intersection {
-                prepare_coloring(f, &color, &mut used_color)?;
-            }
-
+            prepare_coloring(f, borders_colors.intersection, &mut used_color)?;
             f.write_char(c)?;
         }
 
         let width = dimension.get_width(col);
         if width > 0 {
-            if let Some(color) = borders_colors.main {
-                prepare_coloring(f, &color, &mut used_color)?;
-            }
-
+            prepare_coloring(f, borders_colors.main, &mut used_color)?;
             repeat_char(f, chars_main, width)?;
         }
     }
 
     if let Some(c) = borders.right {
-        if let Some(color) = &borders_colors.right {
-            prepare_coloring(f, color, &mut used_color)?;
-        }
-
+        prepare_coloring(f, borders_colors.right, &mut used_color)?;
         f.write_char(c)?;
     }
 
@@ -687,14 +692,15 @@ where
     Ok(())
 }
 
-fn prepare_coloring<F>(f: &mut F, clr: &ANSIString, used: &mut ANSIString) -> fmt::Result
+fn prepare_coloring<F>(f: &mut F, clr: Option<ANSIString>, used: &mut ANSIString) -> fmt::Result
 where
     F: Write,
 {
-    if *used != *clr {
+    let clr = clr.unwrap_or_default();
+    if *used != clr {
         used.fmt_ansi_suffix(f)?;
         clr.fmt_ansi_prefix(f)?;
-        *used = *clr;
+        *used = clr;
     }
 
     Ok(())
