@@ -705,6 +705,23 @@ test_table!(
     "</table>"
 );
 
+#[test]
+fn table_alignment_vertical() {
+    let tests = [
+        (Alignment::top(), "vertical-align: top;"),
+        (Alignment::center_vertical(), "vertical-align: middle;"),
+        (Alignment::bottom(), "vertical-align: bottom;"),
+    ];
+
+    for (alignment, expected) in tests {
+        let mut html = HtmlTable::new([["123", "324"]]);
+        html.set_alignment(Entity::Global, alignment);
+
+        let html = html.to_string();
+        assert!(html.contains(expected), "expected {} in {}", expected, html);
+    }
+}
+
 test_table!(
     table_span_column,
     {

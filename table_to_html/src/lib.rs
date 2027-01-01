@@ -686,10 +686,10 @@ fn alignment_css(val: Alignment) -> BTreeMap<String, String> {
             m.insert(String::from("vertical-align"), String::from("top"));
         }
         _ if val == Alignment::bottom() => {
-            m.insert(String::from("vertical-align"), String::from("top"));
+            m.insert(String::from("vertical-align"), String::from("bottom"));
         }
         _ if val == Alignment::center_vertical() => {
-            m.insert(String::from("vertical-align"), String::from("center"));
+            m.insert(String::from("vertical-align"), String::from("middle"));
         }
         _ => {}
     }
